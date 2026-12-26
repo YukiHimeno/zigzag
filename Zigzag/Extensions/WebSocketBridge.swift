@@ -57,7 +57,6 @@ import WebKit
                 request.setValue(protocols.joined(separator: ", "), forHTTPHeaderField: "Sec-WebSocket-Protocol")
             }
             let configuration = URLSessionConfiguration.ephemeral
-            configuration.proxyConfigurations = proxies
             let session = URLSession(configuration: configuration, delegate: self, delegateQueue: .main)
             self.session = session
             let task = Self.task(with: request, in: session)

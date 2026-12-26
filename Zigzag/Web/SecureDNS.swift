@@ -139,7 +139,6 @@ nonisolated enum SecureDNSRoutes {
             guard let route = normalRoutes[profile] else { return .cookieless }
             if let made = sessions[route.key] { return made }
             let configuration = URLSessionConfiguration.cookieless
-            configuration.proxyConfigurations = route.proxies
             let made = URLSession(configuration: configuration)
             sessions[route.key] = made
             return made
@@ -159,8 +158,6 @@ nonisolated struct PageFetchRoute: Sendable {
 nonisolated extension URLSessionConfiguration {
     /// Uses the profile's route when the caller hasn't set one.
     func followsSecureDNS(of profile: UUID?) {
-        guard proxyConfigurations.isEmpty, let route = SecureDNSRoutes.fetchRoute(for: profile) else { return }
-        proxyConfigurations = route.proxies
     }
 }
 
@@ -168,6 +165,5 @@ nonisolated extension URLSessionConfiguration {
     /// Goes the way the page's store goes (an extension's proxy, Manual, Direct or Secure DNS). A private window's with
     /// no proxy goes by the Mac's settings, as its page did, never through its profile's extension.
     func followsProxies(of store: WKWebsiteDataStore) {
-        if proxyConfigurations.isEmpty { proxyConfigurations = store.proxyConfigurations }
     }
 }

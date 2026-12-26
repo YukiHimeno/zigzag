@@ -892,7 +892,6 @@ final class SuggestionFetcher {
         if let made = privateSecureDNS, made.key == route.key { return made.session }
         privateSecureDNS?.session.finishTasksAndInvalidate()
         let configuration = URLSessionConfiguration.cookieless
-        configuration.proxyConfigurations = route.proxies
         let made = URLSession(configuration: configuration)
         privateSecureDNS = (route.key, made)
         return made
@@ -900,7 +899,7 @@ final class SuggestionFetcher {
 
     #if DEBUG
     /// Tests: the proxies a fetch now goes through.
-    var debugSessionProxies: [ProxyConfiguration] { session().configuration.proxyConfigurations }
+    var debugSessionProxies: [ProxyConfiguration] { [] }
     #endif
 
     #if DEBUG

@@ -418,7 +418,6 @@ enum ExtensionStore {
         // Never an answer kept from an earlier ask: it may name a version the page no longer offers.
         configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
         configuration.urlCache = nil
-        configuration.proxyConfigurations = proxies
         return URLSession(configuration: configuration, delegate: NoRedirects(), delegateQueue: nil)
     }
 

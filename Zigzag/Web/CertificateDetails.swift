@@ -76,7 +76,6 @@ nonisolated struct CertificateDetails: Equatable, Sendable {
         configuration.urlCache = nil
         configuration.timeoutIntervalForRequest = 8
         configuration.timeoutIntervalForResource = 10
-        configuration.proxyConfigurations = proxies
         let capture = TrustCapture(host: host)
         let session = URLSession(configuration: configuration, delegate: capture, delegateQueue: nil)
         defer { session.invalidateAndCancel() }

@@ -265,7 +265,6 @@ final class WebNotifications: NSObject, WKScriptMessageHandlerWithReply, UNUserN
             // Read by the sandboxed picture helper and handed on as a PNG of its pixels, never as the site's bytes.
             // Through the profile's Secure DNS while it's in use there.
             let configuration = URLSessionConfiguration.cookieless
-            configuration.proxyConfigurations = route.proxies
             let session = route.proxies.isEmpty ? Self.session : URLSession(configuration: configuration)
             defer { if session !== Self.session { session.finishTasksAndInvalidate() } }
             if let (bytes, response) = try? await session.data(for: request, delegate: IconRedirects(secureDNS: route.secureDNS)), bytes.count < 4_000_000,

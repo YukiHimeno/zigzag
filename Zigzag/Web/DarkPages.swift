@@ -872,7 +872,6 @@ enum DarkPages {
         configuration.timeoutIntervalForRequest = 10
         configuration.timeoutIntervalForResource = 15
         configuration.httpMaximumConnectionsPerHost = 2
-        configuration.proxyConfigurations = proxies
         return configuration
     }
 

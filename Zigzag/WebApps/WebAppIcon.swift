@@ -339,7 +339,6 @@ enum WebAppIconFinder {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.timeoutIntervalForRequest = 6
         configuration.timeoutIntervalForResource = 10
-        configuration.proxyConfigurations = route.proxies
         var candidates = facts.icons
         var manifestName: String?, manifestShortName: String?, themeColor: String?
         if let manifest = facts.manifest,

@@ -40,7 +40,6 @@ final class FaviconStore {
     /// `proxies`: the page's profile's own (an extension's), so an icon goes the way the page did (#789).
     static func makeConfiguration(proxies: [ProxyConfiguration] = []) -> URLSessionConfiguration {
         let config = URLSessionConfiguration.default
-        config.proxyConfigurations = proxies
         config.dropsCookies()
         // Icons are stored by host in Zigzag's own store; the shared disk cache would also keep a list of their
         // sites, which Clear History doesn't reach.
@@ -74,7 +73,7 @@ final class FaviconStore {
     /// An icon's bytes, checked by `mayFetch` here and at every redirect, and at most `maxIconBytes` of them.
     nonisolated static func download(_ icon: URL, for page: URL, configuration: URLSessionConfiguration, secureDNS: Bool = false,
                                      limit: Int = maxIconBytes) async -> Data? {
-        let proxied: Bool? = configuration.proxyConfigurations.isEmpty ? nil : true
+        let proxied: Bool? = nil
         guard await mayFetch(icon, for: page, proxied: proxied, secureDNS: secureDNS) else { return nil }
         return await CappedDownload(limit: limit, mayFollow: { await mayFetch($0, for: page, proxied: proxied, secureDNS: secureDNS) })
             .fetch(URLRequest(url: icon), configuration: configuration)

@@ -2017,7 +2017,7 @@ final class ExtensionFetchRequests {
         let cookies = followsOtherOrigins ? every : nil
         let task = Task {
             // The profile's proxy, set by an extension through chrome.proxy, carries these as it carries its pages.
-            try await ExtensionWrite.send(request, cookies: sendsCookies ? pick(await store.httpCookieStore.allCookies()) : [], proxies: store.proxyConfigurations,
+            try await ExtensionWrite.send(request, cookies: sendsCookies ? pick(await store.httpCookieStore.allCookies()) : [], proxies: [],
                                           otherOrigins: cookies, authorize: authorize) { set, deleted in
                 for cookie in deleted { await store.httpCookieStore.deleteCookie(cookie) }
                 for cookie in set { await store.httpCookieStore.setCookie(cookie) }
@@ -2217,7 +2217,6 @@ nonisolated enum ExtensionWrite {
         // A slow upload keeps going while bytes move, as in a browser; a server that goes quiet still ends it.
         configuration.timeoutIntervalForRequest = 60
         configuration.timeoutIntervalForResource = 600
-        configuration.proxyConfigurations = proxies
         let jar = configuration.httpCookieStorage!
         jar.cookieAcceptPolicy = input.sendsCookies ? .onlyFromMainDocumentDomain : .never
         // Never use HTTPCookieStorage.shared. The temporary jar starts with cookies for this target only.

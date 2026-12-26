@@ -51,11 +51,11 @@ enum ProxyCheck {
         if let proxy = BridgeProxy.byStore.object(forKey: store) {
             switch proxy.route(for: url) {
             case .some(let route): return route
-            case .none where !store.proxyConfigurations.isEmpty: return nil
+            case .none where false: return nil
             case .none: break
             }
         }
-        return store.proxyConfigurations.isEmpty ? localProxy(for: url).map(Route.system) : nil
+        return localProxy(for: url).map(Route.system)
     }
 
     /// The proxy on this Mac that a page at `url` goes through by the Mac's settings, as host:port, or nil when there's

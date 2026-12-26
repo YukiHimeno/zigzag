@@ -577,7 +577,6 @@ final class LiveFolders {
         if let made = secureDNSFetchers[profile], made.key == route.key { return made.fetcher }
         secureDNSFetchers[profile]?.fetcher.session.finishTasksAndInvalidate()
         let configuration = fetcher.session.configuration
-        configuration.proxyConfigurations = route.proxies
         let made = LiveFetcher(configuration: configuration)
         secureDNSFetchers[profile] = (route.key, made)
         return made

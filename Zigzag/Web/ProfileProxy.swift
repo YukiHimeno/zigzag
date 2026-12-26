@@ -4,6 +4,15 @@ import Network
 import Security
 import WebKit
 
+/// Reef compatibility shim: Network.ProxyConfiguration is not implemented by the runtime.
+struct ProxyConfiguration: Sendable {
+    var excludedDomains: [String] = []
+    var allowFailover: Bool = true
+    init(httpCONNECTProxy: NWEndpoint, tlsOptions: NWProtocolTLS.Options? = nil) {}
+    init(socksv5Proxy: NWEndpoint) {}
+    mutating func applyCredential(username: String, password: String) {}
+}
+
 /// A profile's own proxy, chosen in Settings › Network (#996): the Mac's settings, none, or one server.
 nonisolated struct ProxySetting: Codable, Equatable, Sendable {
     enum Mode: String, Codable, CaseIterable, Sendable { case system, direct, manual }

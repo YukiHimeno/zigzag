@@ -797,7 +797,7 @@ final class SitePanel: FloatingPanelView {
                 details = asked
             } else {
                 let fetch = Self.fetchCertificate, address = url
-                let proxies = tab.webView?.configuration.websiteDataStore.proxyConfigurations ?? tab.profile.store.proxyConfigurations
+                let proxies: [ProxyConfiguration] = []
                 details = Task.detached { await fetch(address, proxies) }
                 fetchedCertificates[origin] = details
             }

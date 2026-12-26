@@ -2334,7 +2334,7 @@ extension ExtensionHost: WKWebExtensionControllerDelegate {
             }
             let key = ObjectIdentifier(port)
             socketBridges[key] = WebSocketBridge(port: port, extensionID: extensionContext.uniqueIdentifier,
-                                                 proxies: store.proxyConfigurations,
+                                                 proxies: [],
                                                  mayConnect: { [weak extensionContext] url in
                                                      extensionContext.map { WebSocketBridge.allows(url, context: $0) } ?? false
                                                  }) { [weak self] in
