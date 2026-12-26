@@ -481,10 +481,6 @@ class SpaceFrameView: ColorView {
         refreshGlassOcclusion()
     }
 
-    deinit {
-        [occlusionObserver, lockObserver].compactMap { $0 }.forEach(NotificationCenter.default.removeObserver)
-    }
-
     /// A window you can't see (behind others, minimized, on another desktop) needs no live blur: the glass goes
     /// until it shows again, so the window server isn't re-blurring a window nobody is looking at. A locked screen
     /// isn't that: the glass stays for the unlock.
