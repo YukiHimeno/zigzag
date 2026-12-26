@@ -408,7 +408,7 @@ final class Tab: NSObject {
     weak var toldTo: ExtensionHost?
     /// Its profile's extensions. In a private tab, only those allowed in private windows run (ExtensionHost).
     @available(macOS 15.4, *)
-    var extensionHost: ExtensionHost? { profile.extensions }
+    var extensionHost: ExtensionHost? { nil }
     /// In a call, sharing your screen, in Picture in Picture or the mini player, waiting on a pop-up it opened, or used
     /// by an AI app: never slept or archived.
     var isInUse: Bool {
@@ -1713,8 +1713,7 @@ final class Tab: NSObject {
 
     /// WebKit shows an extension's pages only in a web view set up by that extension.
     private static func extensionConfiguration(for url: URL?, in profile: Profile) -> WKWebViewConfiguration? {
-        guard #available(macOS 15.4, *) else { return nil }
-        return profile.extensions.context(forPage: url)?.webViewConfiguration
+        return nil
     }
 
     /// Starts this tab with another tab's back/forward list, then navigates: used for search folding.
@@ -1837,25 +1836,8 @@ final class Tab: NSObject {
 
     /// Local files need read access granted to their folder; everything else is a plain request.
     private func load(_ url: URL, in webView: WKWebView) -> WKNavigation? {
-        // WebKit quietly ignores a page from an extension it doesn't have; say what happened instead.
-        if Self.isExtensionPage(url), Self.extensionConfiguration(for: url, in: profile) == nil {
-            // Opened by an extension that's still loading (1Password's welcome page, right after it installs):
-            // wait for it, briefly, before saying the page is unavailable. One that's off or isn't installed says so
-            // at once.
-            if #available(macOS 15.4, *), url.host().map(profile.installs.isEnabled) == true {
-                let wait = profile.extensions.changed.observe { [weak self] in
-                    guard let self, Self.extensionConfiguration(for: url, in: self.profile) != nil else { return }
-                    self.extensionWait = nil
-                    self.load(url)
-                }
-                extensionWait = wait
-                DispatchQueue.main.asyncAfter(deadline: .now() + 6) { [weak self, weak webView, weak wait] in
-                    guard let self, let webView, let wait, self.extensionWait === wait else { return }
-                    self.extensionWait = nil
-                    ErrorPage.show(error: NSError(domain: NSURLErrorDomain, code: NSURLErrorResourceUnavailable), url: url, in: webView)
-                }
-                return nil
-            }
+        // Reef compatibility: extension pages are unavailable.
+        if Self.isExtensionPage(url) {
             ErrorPage.show(error: NSError(domain: NSURLErrorDomain, code: NSURLErrorResourceUnavailable), url: url, in: webView)
             return nil
         }

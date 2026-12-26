@@ -1301,7 +1301,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         // A private window's site isn't offered: choosing it would keep it.
         let site = isPrivate ? nil : ContentBlocker.site(of: tab?.url)
         let all = SidebarMenus.Item(String(localized: "On All Sites", comment: "Site Access choice: the extension works on every site.")) { installs.setSiteAccess(id, .all); tab?.reload() }
-        all.state = access == .all && !profile.extensions.asksForSitesOnlyOptionally(id) ? .on : .off
+        all.state = access == .all ? .on : .off
         let click = SidebarMenus.Item(String(localized: "On Click", comment: "Site Access choice: the extension works on a site only after its button is clicked.")) { installs.setSiteAccess(id, .click, sites: []); tab?.reload() }
         click.state = access == .click ? .on : .off
         menu.addItem(all)
@@ -2649,13 +2649,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         var animated = false
         // A private window's new tab has none; its pages only those allowed there (ExtensionHost.pinnedActions).
         let profile = tab?.profile ?? (tabManager.isPrivate ? nil : Profiles.shared.profile(forSpace: space))
-        if #available(macOS 15.4, *), let profile,
-           let host = (starting || profile.isDefault) ? Optional(profile.extensions) : profile.startedExtensions {
-            attention = host.needsAttention(for: tab)
-            pins = host.pinnedActions(for: tab).map { addressPin(for: $0, host: host) }
-            hidden = host.hiddenPinnedActions(for: tab).map { addressPin(for: $0, host: host) }
-            animated = host.finishedLoading
-        }
+        // Reef compatibility: extension hosts are disabled.
         #if DEBUG
         if let stand = Self.debugAddressPins { pins = stand(tab) }
         #endif

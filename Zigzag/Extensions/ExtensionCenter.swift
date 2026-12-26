@@ -28,7 +28,8 @@ enum ExtensionCenter {
     /// The extensions that are up: the first profile's, and those of each profile used since Zigzag started. A
     /// profile's that come up later are told of the windows already open as they load.
     private static var hosts: [ExtensionHost] {
-        Profiles.shared.all.compactMap { $0.isDefault ? $0.extensions : $0.startedExtensions }
+        // Reef compatibility: WebKit extension APIs are not available.
+        return []
     }
 
     /// The same, for Settings › Shortcuts and the extensions' own `commands.update`.

@@ -403,7 +403,7 @@ final class TabManager {
     }
     /// That profile's extensions; none in a private window, where extensions don't run.
     @available(macOS 15.4, *)
-    var extensionHost: ExtensionHost? { isPrivate ? nil : profile.extensions }
+    var extensionHost: ExtensionHost? { nil }
     var currentSpace: SpaceInfo { Library.shared.space(currentSpaceID) ?? Library.shared.spaces[0] }
 
     /// Where a window starts or goes when its space is gone: its first listed space.
