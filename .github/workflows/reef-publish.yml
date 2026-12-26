@@ -1,0 +1,27 @@
+name: Publish Reef compat build
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Workflow run ID containing Zigzag-reef-compat artifact
+        required: true
+        default: "51996081794"
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download artifact and upload to release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh run download "${{ inputs.run_id }}" -R "$GITHUB_REPOSITORY" -n Zigzag-reef-compat -D dist
+          ls -lh dist
+          gh release view reef-compat -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
+            gh release create reef-compat -R "$GITHUB_REPOSITORY" --title "Zigzag Reef compat" --notes "Reef-compatible Zigzag build with Apple Translation framework removed and ad-hoc signed."
+          gh release upload reef-compat dist/Zigzag-reef-compat.zip -R "$GITHUB_REPOSITORY" --clobber
