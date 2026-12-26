@@ -277,14 +277,7 @@ final class ICloudSync {
 
     /// At launch: picks up where it was, when it's on.
     func startIfOn() {
-        return
-        watchPreferencesWhileOff()
-        guard isOn, session == nil else { return }
-        let library = Library.shared
-        let saved = stateFile.load() ?? SyncState()
-        start(state: Self.stateAtLaunch(saved: saved, libraryWasRead: Self.libraryWasRead(library.wasRead && !library.profilesWereSetAside,
-                                                                                        profilesFile: library.profilesFileExisted, saved: saved),
-                                        account: defaults.string(forKey: Self.accountKey)))
+        // Reef compatibility: CloudKit is not available.
     }
 
     /// A Profiles.json that's gone while iCloud has this Mac's other profiles counts as unreadable, not as every

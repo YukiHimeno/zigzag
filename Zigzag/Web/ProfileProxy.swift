@@ -213,75 +213,26 @@ enum ProfileProxy {
     /// never reach a private window's.
     static func follow(_ store: WKWebsiteDataStore, profile: UUID, isPrivate: Bool = false) {
         // Reef compatibility: WebKit/Network proxy configurations are unavailable.
-        return
-        if let known = followed.object(forKey: store), known.profile == profile { return }
-        let entry = Followed(profile: profile, isPrivate: isPrivate)
-        if let old = followed.object(forKey: store) {
-            entry.fromExtension = old.fromExtension
-            entry.extensionKey = old.extensionKey
-            entry.extensionName = old.extensionName
-            entry.applied = old.applied
-        }
-        followed.setObject(entry, forKey: store)
-        apply(store, entry)
     }
 
     /// A profile nothing has opened since launch has no store, and so no way of its own to fetch by: one with a proxy or
     /// Secure DNS set gets its store made first.
     static func ready(_ profile: UUID) {
-        return
-        guard ProxySettings.setting(for: profile).mode != .system || ProxySettings.secureDNS(for: profile).mode != .off,
-              let known = Profiles.shared.listed(profile), known.storeIfMade == nil else { return }
-        _ = known.store
+        // Reef compatibility.
     }
 
     /// What the extension in control of a store's proxy set, or nil once none is. `key` is the same when they are.
     static func extensionSet(_ configurations: [ProxyConfiguration]?, key: String, by name: String?, in store: WKWebsiteDataStore, profile: UUID) {
-        return
-        let entry = followed.object(forKey: store) ?? {
-            let made = Followed(profile: profile, isPrivate: false)
-            followed.setObject(made, forKey: store)
-            return made
-        }()
-        entry.fromExtension = configurations
-        entry.extensionKey = key
-        entry.extensionName = configurations == nil ? nil : name
-        apply(store, entry)
-        ProxySettings.changed.send(entry.profile)
+        // Reef compatibility.
     }
 
     /// The profile's setting changed: every store following it takes it.
     static func refresh(profile: UUID) {
-        return
-        for store in followed.keyEnumerator().allObjects.compactMap({ $0 as? WKWebsiteDataStore }) {
-            guard let entry = followed.object(forKey: store), entry.profile == profile else { continue }
-            apply(store, entry)
-        }
-        ProxySettings.changed.send(profile)
+        // Reef compatibility.
     }
 
     private static func apply(_ store: WKWebsiteDataStore, _ entry: Followed) {
-        return
-        let setting = ProxySettings.setting(for: entry.profile)
-        let resolver = secureDNSResolver(for: entry.profile, setting: setting)
-        let signIn = setting.mode == .manual && setting.server != nil ? ProxySignIns.signIn(for: entry.profile) : nil
-        let made = configurations(for: setting, signIn: signIn, secureDNS: resolver)
-        let own = made.configurations.isEmpty ? nil : SecureDNSRoutes.Route(key: made.key, proxies: made.configurations, secureDNS: resolver != nil)
-        // Private windows always use the profile's route, even when an extension controls other windows.
-        let route: SecureDNSRoutes.Route?
-        if let fromExtension = entry.fromExtension, !entry.isPrivate {
-            route = SecureDNSRoutes.Route(key: "extension \(entry.extensionKey)", proxies: fromExtension, secureDNS: false)
-            entry.resolver = nil
-        } else {
-            route = own
-            entry.resolver = resolver
-        }
-        SecureDNSRoutes.set(for: entry.profile, isPrivate: entry.isPrivate, own: own, normal: route)
-        // Changing WebKit's proxies can break loads under way: the same again changes nothing.
-        let key = route?.key ?? made.key
-        guard key != entry.applied else { return }
-        entry.applied = key
-        store.proxyConfigurations = route?.proxies ?? []
+        // Reef compatibility.
     }
 
     /// WebKit's proxies for a setting, and a key that's the same when they are.
