@@ -481,7 +481,7 @@ class SpaceFrameView: ColorView {
         refreshGlassOcclusion()
     }
 
-    isolated deinit {
+    deinit {
         [occlusionObserver, lockObserver].compactMap { $0 }.forEach(NotificationCenter.default.removeObserver)
     }
 

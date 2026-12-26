@@ -39,7 +39,6 @@ final class SwipeNavigator {
     static func anyOn(during event: NSEvent.EventType?) -> Bool {
         guard event != .quickLook, isOn else { return false }
         if swipeTrackingEnabled { return true }
-        if #available(macOS 27, *) { return NSEvent.isTouchSwipeNavigationEnabled }
         return false
     }
 
@@ -338,18 +337,14 @@ final class SwipeNavigator {
     /// Whether two fingers swiping sideways on the page may go `wanted`'s way (-1 back, 1 forward): the system's
     /// setting for touch swipes and Zigzag's own allow it, and there's somewhere to go.
     func takesTouchSwipe(_ wanted: Int) -> Bool {
-        guard let webView, Self.isOn, webView.fullscreenState == .notInFullscreen, webView.window != nil else { return false }
-        guard #available(macOS 27, *), NSEvent.isTouchSwipeNavigationEnabled else { return false }
-        let canGo = liveCanGo
-        return wanted < 0 ? canGo.back : canGo.forward
+        return false
     }
 
     /// Why fingers on the screen can't swipe here, whichever way, for the report: nil when nothing stops them.
     func touchSwipeRefusal() -> String? {
         guard let webView else { return "no page" }
         if !Self.isOn { return "swiping is off in Zigzag's settings" }
-        guard #available(macOS 27, *) else { return "macOS before 27" }
-        if !NSEvent.isTouchSwipeNavigationEnabled { return "the Mac's touch setting for swiping between pages is off" }
+        return "touch swiping is not available on this runtime"
         if webView.fullscreenState != .notInFullscreen { return "a video in full screen" }
         if webView.window == nil { return "the page isn't in a window" }
         return nil

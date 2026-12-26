@@ -4175,10 +4175,7 @@ final class SidebarView: NSView {
         }
         // At its edge a finger resizes the sidebar instead.
         swipe.touchOnly.accepts = { [weak self] point in self?.touchSwipeTakes(at: point) ?? false }
-        swipe.touchOnly.outranks = { [weak self] other in
-            guard let self, #available(macOS 27, *) else { return false }
-            return [self.scrollView, self.panes.left.scroll, self.panes.right.scroll].contains { $0.scrollGestureForRelationships === other }
-        }
+        swipe.touchOnly.outranks = { _ in false }
         addGestureRecognizer(swipe)
         touchSwipe = swipe
     }

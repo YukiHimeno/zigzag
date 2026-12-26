@@ -846,7 +846,8 @@ final class FavoriteTile: InteractiveView {
         if stacks { return Self.badgeFrame(in: square(ofPart: part), flipped: isFlipped) }
         let cells = cells(ofPart: part)
         // Bits as `TileRegion.cells`: top left, top right, bottom left, bottom right.
-        let corner = [0b0010, 0b0001, 0b1000, 0b0100].first { cells & $0 != 0 } ?? 0b0010
+        let candidates: [UInt8] = [0b0010, 0b0001, 0b1000, 0b0100]
+        let corner: UInt8 = candidates.first { (cells & $0) != 0 } ?? 0b0010
         return Self.badgeFrame(in: bounds, flipped: isFlipped, right: corner & 0b1010 != 0, top: corner & 0b0011 != 0)
     }
 

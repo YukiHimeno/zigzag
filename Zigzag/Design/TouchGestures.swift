@@ -14,9 +14,8 @@ enum TouchGestures {
     /// How long after a tap lifts its emulated click has surely gone through.
     nonisolated static let afterClick: TimeInterval = 0.1
 
-    /// Direct touches reach apps from macOS 27; before that nothing is added at all.
+    /// Reef compatibility: direct touch APIs are not implemented yet.
     static var isAvailable: Bool {
-        if #available(macOS 27, *) { return true }
         return false
     }
 
@@ -36,7 +35,6 @@ enum TouchGestures {
         recognizer.delaysKeyEvents = false
         recognizer.delaysMagnificationEvents = false
         recognizer.delaysRotationEvents = false
-        if #available(macOS 27, *) { recognizer.isCancellableByScrollGesture = yieldsToScrolling }
         recognizer.delegate = delegate
     }
 
@@ -113,11 +111,6 @@ final class TouchOnly: NSObject, NSGestureRecognizerDelegate {
 
     func gestureRecognizer(_ gestureRecognizer: NSGestureRecognizer, shouldAttemptToRecognizeWith event: NSEvent) -> Bool { false }
 
-    func gestureRecognizer(_ gestureRecognizer: NSGestureRecognizer, shouldReceive touch: NSTouch) -> Bool {
-        guard let accepts, let view = gestureRecognizer.view else { return true }
-        return accepts(touch.location(in: view))
-    }
-
     func gestureRecognizerShouldBegin(_ gestureRecognizer: NSGestureRecognizer) -> Bool {
         shouldBegin?(gestureRecognizer) ?? true
     }
@@ -161,9 +154,7 @@ final class TouchPressRecognizer: NSPressGestureRecognizer {
     }
 
     /// Recognized: from here the finger drags or opens the menu, so the list's scrolling can't cancel it.
-    private(set) var isHolding = false {
-        didSet { if #available(macOS 27, *) { isCancellableByScrollGesture = !isHolding } }
-    }
+    private(set) var isHolding = false
 
     @objc private func fire() {
         note(state)
@@ -937,10 +928,7 @@ final class TouchHold {
         self.startDrag = startDrag
         self.ended = ended
         home = scroll
-        if #available(macOS 27, *), let scroll, scroll.isTouchScrollingEnabled {
-            scroll.isTouchScrollingEnabled = false
-            frozen = scroll
-        }
+        _ = scroll
     }
 
     /// A hold recognized on `view` at `windowPoint`: the one in progress from now. The menu opens after `menuDelay`.
@@ -1130,7 +1118,6 @@ final class TouchHold {
         lifted = nil
         companions.forEach { $0.setTouchLifted(false) }
         companions = []
-        if #available(macOS 27, *) { frozen?.isTouchScrollingEnabled = true }
         frozen = nil
         if Self.current === self { Self.current = nil }
         ended?()

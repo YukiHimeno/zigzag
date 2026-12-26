@@ -131,16 +131,7 @@ final class SystemPasswordPicker: NSObject, NSTextFieldDelegate, NSTextViewDeleg
             anchor.addSubview(view)
         }
         // AutoFill sets a text view's text without a word to its delegate.
-        let center = NotificationCenter.default
-        storageObservers = [usernameView, passwordView].map { view in
-            center.addObserver(forName: NSTextStorage.didProcessEditingNotification, object: view.textStorage, queue: nil) { [weak self, weak view] _ in
-                MainActor.assumeIsolated {
-                    // Read once the storage is done editing, never inside its edit.
-                    guard let self, self.isPresented else { return }
-                    self.after(0) { $0.fieldsChanged(in: view) }
-                }
-            }
-        }
+        storageObservers = []
     }
 
     /// AppKit before macOS 27 (`textViewUsername`).
@@ -671,11 +662,7 @@ enum AutofillKeyIcon {
     static let messageName = "zigzagAutofillKey"
 
     /// A world of Zigzag's own where fields can be given the icon; pages can't.
-    static let world: WKContentWorld = {
-        let configuration = WKContentWorld.Configuration()
-        configuration.autofillScriptingEnabled = true
-        return WKContentWorld(configuration: configuration)
-    }()
+    static let world: WKContentWorld = .defaultClient
 
     static var script: WKUserScript { script(watchingFor: watchFor) }
 

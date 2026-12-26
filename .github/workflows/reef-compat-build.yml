@@ -11,16 +11,16 @@ permissions:
 jobs:
   build:
     name: Build Reef-compatible Zigzag
-    runs-on: xcode-27
+    runs-on: macos-26-intel
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
 
-      - name: Select Xcode 27.2
+      - name: Show Xcode
         run: |
-          sudo xcode-select -s /Applications/Xcode_27.2.app
+          ls -d /Applications/Xcode*.app || true
           xcodebuild -version
 
       - name: Prepare ad-hoc signing without restricted entitlements
@@ -30,6 +30,7 @@ jobs:
           cat >> "$xcconfig" <<'EOF'
           OTHER_CODE_SIGN_FLAGS =
           ENABLE_HARDENED_RUNTIME = NO
+          STRIP_STYLE = none
           CODE_SIGN_IDENTITY = -
           CODE_SIGN_STYLE = Manual
           DEVELOPMENT_TEAM =
