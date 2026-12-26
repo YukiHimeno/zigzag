@@ -48,22 +48,6 @@ jobs:
             done
           done
 
-      - name: Restore Swift packages
-        uses: actions/cache@v6
-        with:
-          path: build/rd/SourcePackages
-          key: spm-release-${{ runner.os }}-${{ hashFiles('Zigzag.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
-
-      - name: Restore build cache
-        uses: actions/cache@v6
-        with:
-          path: |
-            build/rd/Build/Intermediates.noindex
-            build/rd/Build/Products
-            build/rd/ModuleCache.noindex
-          key: zigzag-rd-${{ hashFiles('Zigzag/**/*.swift', 'Zigzag/**/*.h', 'Zigzag/**/*.m', 'Zigzag.xcodeproj/project.pbxproj') }}
-          restore-keys: zigzag-rd-
-
       - name: Build Release
         run: |
           set -o pipefail
