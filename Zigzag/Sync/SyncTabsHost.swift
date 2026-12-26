@@ -352,7 +352,7 @@ final class SyncTabsHost {
         for (space, list) in shown {
             for (tab, entry) in list { if let at = dates[tab.id] { known[tab.id] = (Self.print(entry, space: space, titled: !tab.title.isEmpty), at) } }
             let ids = list.map(\.tab.id)
-            if let at = target.ordered[space] { orders[space] = (ids, Self.splits(Set(stores.flatMap(\.splits).map(\.ids)), of: Set(ids)), at) }
+            if let at = target.ordered[space] { orders[space] = (ids, Self.splits(Set(stores.flatMap { $0.splits }.map(\.ids)), of: Set(ids)), at) }
         }
         for space in target.spaces.keys where shown[space] == nil { if let at = target.ordered[space] { orders[space] = ([], [], at) } }
     }
