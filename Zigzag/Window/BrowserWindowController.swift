@@ -1,5 +1,4 @@
 import AppKit
-import Translation
 import UniformTypeIdentifiers
 import WebKit
 
@@ -3174,7 +3173,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
                 let page = PageTranslator.keeping(kept, over: PageTranslator.sourceLanguage(seen: seen, text: text, into: target))
                 return PageTranslator.plan(text, page: page, into: target)
             }.value
-            var status: [LanguageAvailability.Status] = []
+            var status: [PageTranslator.Availability] = []
             for group in planned { status.append(await PageTranslator.status(from: group.source, to: target)) }
             let (groups, unsupported, offer) = PageTranslator.runnable(planned, status: status, asked: asked)
             guard let self, tab.webView === webView, tab.documentCommits == document, !tab.isClosed else { return }

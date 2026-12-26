@@ -1,13 +1,14 @@
 import AppKit
 import NaturalLanguage
-import SwiftUI
-import Translation
 import WebKit
 
 /// Page translation with Apple's Translation framework: on this Mac, no account, nothing sent to us.
 /// The page's text is read and written back in Zigzag's own script world, so the page's scripts can't see
 /// or interfere; the original words are kept so "Show Original" puts them back exactly.
 enum PageTranslator {
+    /// Reef compatibility: Translation framework is not available.
+    enum Availability: Equatable { case installed, supported, unsupported }
+
     /// The address bar's translate button shows for a foreign page, not one whose language or site is never
     /// translated; a translated page keeps it, to show the original.
     nonisolated static func offersButton(foreign: Bool, translated: Bool, never: Bool) -> Bool {
@@ -130,14 +131,7 @@ enum PageTranslator {
 
     /// Languages Apple can translate into on this Mac, by name, for the Settings menu.
     @concurrent nonisolated static func targetLanguages() async -> [(id: String, name: String)] {
-        let supported = await LanguageAvailability().supportedLanguages
-        var seen = Set<String>()
-        return supported.compactMap { language -> (String, String)? in
-            let id = language.minimalIdentifier
-            guard seen.insert(id).inserted else { return nil }
-            let name = Words.locale.localizedString(forIdentifier: id) ?? id
-            return (id, name)
-        }.sorted { $0.1.localizedCaseInsensitiveCompare($1.1) == .orderedAscending }
+        return []
     }
 
     static func name(of language: Locale.Language) -> String {
@@ -182,8 +176,7 @@ enum PageTranslator {
 
     /// A tab whose page could be translated: a website or a file, not one of Zigzag's own pages.
     static func offersTranslation(_ tab: Tab) -> Bool {
-        guard let scheme = tab.url?.scheme?.lowercased() else { return false }
-        return ["http", "https", "file"].contains(scheme)
+        return false
     }
 
     /// Apple can translate between these on this Mac (now, or once the language is downloaded).
@@ -192,11 +185,11 @@ enum PageTranslator {
     }
 
     /// Whether Apple can translate this pair here: installed, downloadable, or unsupported.
-    static func status(from source: Locale.Language, to target: Locale.Language) async -> LanguageAvailability.Status {
+    static func status(from source: Locale.Language, to target: Locale.Language) async -> Availability {
         #if DEBUG
         if fakesTranslation { return .installed }
         #endif
-        return await LanguageAvailability().status(from: source, to: target)
+        return .unsupported
     }
 
     #if DEBUG
@@ -533,7 +526,7 @@ enum PageTranslator {
     /// A language still to download runs only if it's the page's own (first group) and you asked: macOS's download
     /// sheet should only follow your action, never a menu of language names or an automatic translation (#231). For
     /// automatic translation with the language missing, nothing runs and `offer` offers it instead.
-    nonisolated static func runnable(_ groups: [Group], status: [LanguageAvailability.Status], asked: Bool)
+    nonisolated static func runnable(_ groups: [Group], status: [Availability], asked: Bool)
         -> (groups: [Group], unsupported: [Locale.Language], offer: Bool) {
         var run: [Group] = [], unsupported: [Locale.Language] = []
         var first = true
@@ -1050,171 +1043,21 @@ final class TranslationMemory {
     }
 }
 
-/// The Translation framework hands out sessions through a SwiftUI task, so each translation keeps an invisible host
-/// for it, in its window. It also gives macOS a window to show its own "download this language?" prompt on.
+/// Reef compatibility: Translation framework is not available on the Cutefish reef runtime.
 @MainActor
 final class TranslationHost {
-    private let model = Model()
-    let view: NSView
+    let view = NSView()
 
-    init() {
-        view = NSHostingView(rootView: HostView(model: model))
-        view.frame = .zero
-    }
+    init() {}
 
-    /// Stops it between batches: nothing more is put in the page, and the completion isn't called.
-    func cancel() {
-        model.isCancelled = true
-        model.job = nil
-    }
+    func cancel() {}
 
-    /// Translates the pieces of the page in a web view, a language at a time, into `target`. `pieces` are the
-    /// page's text as `PageTranslator.text(in:)` read it, and each group names the pieces in one language.
-    /// Text in `memory` goes straight in, and other text is translated once however often it's on the page.
-    /// Calls back with what happened.
     func translate(_ webView: WKWebView, pieces: [String], shown: Set<Int> = [], groups: [PageTranslator.Group], into target: Locale.Language,
                    memory: TranslationMemory = TranslationMemory(), samePage: (() -> Bool)? = nil,
                    progress: @escaping (Double) -> Void, completion: @escaping (Result<Void, Error>) -> Void) {
-        guard let first = groups.first else { completion(.success(())); return }
-        let url = webView.url
-        let samePage = samePage ?? { [weak webView] in webView?.url == url }
-        #if DEBUG
-        if PageTranslator.fakesTranslation {
-            fake(webView, pieces: pieces, shown: shown, groups: groups, into: target, samePage: samePage, progress: progress, completion: completion)
-            return
-        }
-        #endif
-        model.job = Job(webView: webView, samePage: samePage, pieces: pieces, shown: shown, groups: groups, target: target, memory: memory,
-                        total: groups.reduce(0) { $0 + $1.pieces.count }, progress: progress, completion: completion)
-        model.start(from: first.source, to: target)
+        completion(.failure(Unsupported()))
     }
 
-    #if DEBUG
-    /// The same batches, a moment apart, each piece marked "[en]".
-    private func fake(_ webView: WKWebView, pieces: [String], shown: Set<Int>, groups: [PageTranslator.Group], into target: Locale.Language,
-                      samePage: @escaping () -> Bool, progress: @escaping (Double) -> Void, completion: @escaping (Result<Void, Error>) -> Void) {
-        let total = groups.reduce(0) { $0 + $1.pieces.count }
-        Task { @MainActor [weak self, weak webView] in
-            var done = 0
-            for group in groups {
-                for chunk in PageTranslator.batches(group.pieces, pieces: pieces, shown: shown) {
-                    try? await Task.sleep(for: .milliseconds(120))
-                    guard let self, !self.model.isCancelled else { return }
-                    guard let webView, samePage() else { completion(.failure(Cancelled())); return }
-                    await PageTranslator.apply(Dictionary(uniqueKeysWithValues: chunk.map { ($0, "[en] " + pieces[$0]) }), in: webView, into: target)
-                    done += chunk.count
-                    progress(Double(done) / Double(max(total, 1)))
-                }
-            }
-            completion(.success(()))
-        }
-    }
-    #endif
-
-    /// The page went away before it was done: navigated elsewhere, or its tab closed.
     struct Cancelled: Error {}
-
-    struct Job {
-        weak var webView: WKWebView?
-        /// Whether it's still the page it was asked for: a different page in the same web view is never translated by it.
-        let samePage: () -> Bool
-        let pieces: [String]
-        let shown: Set<Int>
-        let groups: [PageTranslator.Group]
-        let target: Locale.Language
-        let memory: TranslationMemory
-        let total: Int
-        /// The group being translated now, and how many pieces are done before it.
-        var current = 0
-        var done = 0
-        let progress: (Double) -> Void
-        let completion: (Result<Void, Error>) -> Void
-    }
-
-    @Observable @MainActor final class Model {
-        var configuration: TranslationSession.Configuration?
-        @ObservationIgnored var job: Job?
-        @ObservationIgnored var isCancelled = false
-
-        /// Runs the task with a session for these languages. The same languages as last time take the same
-        /// configuration, invalidated: a new one would equal the last (invalidated just as often) and never run.
-        func start(from source: Locale.Language, to target: Locale.Language) {
-            if configuration?.source == source, configuration?.target == target {
-                configuration?.invalidate()
-            } else {
-                configuration = TranslationSession.Configuration(source: source, target: target)
-            }
-        }
-
-        func run(_ session: TranslationSession) async {
-            guard !isCancelled, var job else { return }
-            self.job = nil
-            guard let webView = job.webView, job.samePage() else { job.completion(.failure(Cancelled())); return }
-            let group = job.groups[job.current]
-            let key = { [job] (text: String) in TranslationMemory.Key(text, from: group.source, to: job.target) }
-            // Text already translated goes in now; the rest is asked for once, for every place it's in.
-            var known: [Int: String] = [:]
-            var places: [String: [Int]] = [:]
-            var asking: [Int] = []
-            for index in group.pieces where index < job.pieces.count {
-                let text = job.pieces[index]
-                if let translation = job.memory[key(text)] {
-                    known[index] = translation
-                } else {
-                    if places[text] == nil { asking.append(index) }
-                    places[text, default: []].append(index)
-                }
-            }
-            var finished = known.count
-            if !known.isEmpty {
-                await PageTranslator.apply(known, in: webView, into: job.target)
-                if isCancelled { return }
-                job.progress(Double(job.done + finished) / Double(max(job.total, 1)))
-            }
-            do {
-                // On-screen text first, in small batches, each put in the page as it comes back.
-                for chunk in PageTranslator.batches(asking, pieces: job.pieces, shown: job.shown) {
-                    // The framework hands the session to this task alone, and it's used one batch at a time;
-                    // its types just aren't marked as safe to pass to the framework's own executor.
-                    nonisolated(unsafe) let requests = chunk.compactMap { index in
-                        index < job.pieces.count ? TranslationSession.Request(sourceText: job.pieces[index], clientIdentifier: String(index)) : nil
-                    }
-                    nonisolated(unsafe) let session = session
-                    let responses = try await session.translations(from: requests)
-                    var translated: [Int: String] = [:]
-                    for response in responses {
-                        guard let id = response.clientIdentifier.flatMap(Int.init), id < job.pieces.count else { continue }
-                        let text = job.pieces[id]
-                        job.memory[key(text)] = response.targetText
-                        for place in places[text] ?? [] { translated[place] = response.targetText }
-                    }
-                    // Cancelled meanwhile: quietly, with nothing more put in the page.
-                    if isCancelled { return }
-                    guard job.samePage() else { throw Cancelled() }
-                    await PageTranslator.apply(translated, in: webView, into: job.target)
-                    finished += chunk.reduce(0) { $0 + (places[job.pieces[$1]]?.count ?? 0) }
-                    job.progress(Double(job.done + finished) / Double(max(job.total, 1)))
-                }
-            } catch {
-                job.completion(.failure(error))
-                return
-            }
-            job.done += group.pieces.count
-            job.current += 1
-            guard job.current < job.groups.count else { job.completion(.success(())); return }
-            // The next language takes a session of its own: the task runs again with it.
-            let next = job.groups[job.current].source
-            self.job = job
-            start(from: next, to: job.target)
-        }
-    }
-
-    private struct HostView: View {
-        @Bindable var model: Model
-        var body: some View {
-            Color.clear
-                .frame(width: 1, height: 1)
-                .translationTask(model.configuration) { session in await model.run(session) }
-        }
-    }
+    struct Unsupported: Error {}
 }

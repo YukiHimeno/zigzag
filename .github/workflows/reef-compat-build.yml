@@ -1,0 +1,84 @@
+name: Reef compat build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [reef-compat]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build Reef-compatible Zigzag
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Select Xcode 27.2
+        run: |
+          sudo xcode-select -s /Applications/Xcode_27.2.app
+          xcodebuild -version
+
+      - name: Prepare ad-hoc signing without restricted entitlements
+        run: |
+          CI=1 scripts/ci-prepare.sh
+          xcconfig="$PWD/build/ci-signing.xcconfig"
+          cat >> "$xcconfig" <<'EOF'
+          OTHER_CODE_SIGN_FLAGS =
+          ENABLE_HARDENED_RUNTIME = NO
+          CODE_SIGN_IDENTITY = -
+          CODE_SIGN_STYLE = Manual
+          DEVELOPMENT_TEAM =
+          PROVISIONING_PROFILE_SPECIFIER =
+          EOF
+          echo "XCODE_XCCONFIG_FILE=$xcconfig" >> "$GITHUB_ENV"
+          for ent in Zigzag/Zigzag.entitlements Zigzag/ZigzagRelease.entitlements; do
+            for key in com.apple.developer.aps-environment \
+              com.apple.developer.icloud-container-identifiers \
+              com.apple.developer.icloud-services \
+              com.apple.developer.icloud-container-environment \
+              com.apple.developer.web-browser.public-key-credential \
+              keychain-access-groups; do
+              /usr/libexec/PlistBuddy -c "Delete :$key" "$ent" >/dev/null 2>&1 || true
+            done
+          done
+
+      - name: Restore Swift packages
+        uses: actions/cache@v6
+        with:
+          path: build/rd/SourcePackages
+          key: spm-release-${{ runner.os }}-${{ hashFiles('Zigzag.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
+
+      - name: Build Release
+        run: |
+          set -o pipefail
+          xcodebuild -project Zigzag.xcodeproj -scheme Zigzag -configuration Release \
+            -destination 'platform=macOS' -derivedDataPath build/rd build | tee build.log
+
+      - name: Package app
+        run: |
+          app="build/rd/Build/Products/Release/Zigzag.app"
+          test -d "$app"
+          mkdir -p dist
+          ditto -c -k --sequesterRsrc --keepParent "$app" dist/Zigzag-reef-compat.zip
+          codesign -dv --verbose=2 "$app" 2>&1 || true
+          ls -lh dist
+
+      - name: Upload app
+        uses: actions/upload-artifact@v7
+        with:
+          name: Zigzag-reef-compat
+          path: dist/Zigzag-reef-compat.zip
+          if-no-files-found: error
+
+      - name: Upload build log
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: build-log
+          path: build.log
+          retention-days: 7
