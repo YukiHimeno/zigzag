@@ -1832,7 +1832,6 @@ final class SitePanel: FloatingPanelView {
         // bottom, as from the sides.
         let blockGap = Tokens.Space.x6, sectionGap = Tokens.Space.x8, headingGap = Tokens.Space.x1
         var ink = pad, gap: CGFloat = 0, washBottom: CGFloat?, underHeading = false
-        func top(_ slack: CGFloat) -> CGFloat { underHeading ? ink + gap : ink + gap - slack }
         func ended(_ bottom: CGFloat, next: CGFloat = blockGap, wash: CGFloat? = nil) { ink = bottom; gap = next; washBottom = wash; underHeading = false }
         func finishMain() -> CGFloat { washBottom.map { $0 + Tokens.Metric.panelInset } ?? ink + pad }
         func heading(_ label: Label) {
@@ -1849,8 +1848,8 @@ final class SitePanel: FloatingPanelView {
             let h = section.height(for: inner)
             // Its header is a heading: `sectionGap` under the block above, with Get Extensions under it while there are none.
             if section.hasHeading, ink > pad { gap = max(gap, sectionGap) }
-            let y = section.hasHeading ? top(section.topSlack)
-                : slot.map { $0 + ((PanelRow.height - PanelLinkRow.height) / 2).rounded() } ?? top(section.topSlack)
+            let y = section.hasHeading ? (underHeading ? ink + gap : ink + gap - (section.topSlack))
+                : slot.map { $0 + ((PanelRow.height - PanelLinkRow.height) / 2).rounded() } ?? (underHeading ? ink + gap : ink + gap - (section.topSlack))
             place(section, NSRect(x: pad - PanelLinkRow.outset, y: y, width: inner + PanelLinkRow.outset * 2, height: h))
             ended(y + h - section.bottomSlack, wash: section.endsInRow ? y + h : nil)
         }
@@ -1894,7 +1893,7 @@ final class SitePanel: FloatingPanelView {
             let h = ceil(connectionNote.cell?.cellSize(forBounds: NSRect(x: 0, y: 0, width: w, height: 10_000)).height ?? connectionNote.lineHeight)
             let caps = connectionNote.capsSpan
             gap = Tokens.Space.x2
-            let y = top(caps.top)
+            let y = (underHeading ? ink + gap : ink + gap - (caps.top))
             place(connectionNote, NSRect(x: textX - Label.inset, y: y, width: w, height: h))
             ended(y + h - connectionNote.lineHeight + caps.bottom)
         }
@@ -1907,7 +1906,7 @@ final class SitePanel: FloatingPanelView {
                                          comfortable: tiles.map(\.captionWidth).max() ?? 0,
                                          tightest: tiles.map(\.captionTightWidth).max() ?? 0)
             let slack = first.captionedSlack(in: PanelTile.captionedHeight)
-            var y = top(slack.top)
+            var y = (underHeading ? ink + gap : ink + gap - (slack.top))
             // One row where a longer name wouldn't show whole in an even share (a longer language): each tile as
             // wide as its name, the room left shared evenly, when that fits.
             let needs = tiles.map(\.captionTightWidth)
@@ -1939,7 +1938,7 @@ final class SitePanel: FloatingPanelView {
         var slot: CGFloat?
         if !rows.isEmpty {
             heading(siteLabel)
-            let y = top(self.group.topSlack).rounded()
+            let y = (underHeading ? ink + gap : ink + gap - (self.group.topSlack)).rounded()
             let height = self.group.height(for: inner)
             place(self.group, NSRect(x: pad, y: y, width: inner, height: height))
             ended(y + height - self.group.bottomSlack)
@@ -1962,7 +1961,7 @@ final class SitePanel: FloatingPanelView {
             guard !row.isHidden else { continue }
             // Each in a slot as tall as a row of This Site, so the list goes on at one pitch.
             let y: CGFloat
-            if let start = slot { y = start + ((PanelRow.height - h) / 2).rounded() } else { y = top(row.topSlack) }
+            if let start = slot { y = start + ((PanelRow.height - h) / 2).rounded() } else { y = (underHeading ? ink + gap : ink + gap - (row.topSlack)) }
             place(row, NSRect(x: pad - PanelLinkRow.outset, y: y, width: inner + PanelLinkRow.outset * 2, height: h))
             ended(y + h - row.bottomSlack, wash: y + h)
             slot = y - ((PanelRow.height - h) / 2).rounded() + PanelRow.height
