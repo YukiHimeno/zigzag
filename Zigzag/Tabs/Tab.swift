@@ -879,12 +879,7 @@ final class Tab: NSObject {
         }
         // Extensions' user scripts (BridgeUserScripts), in a page WebKit opened for another too. Extensions' own
         // pages run none, and private pages only allowed extensions'.
-        if #available(macOS 15.4, *), extensionConfiguration == nil,
-           configuration.webExtensionController === profile.extensions.controller {
-            profile.extensions.bridge.userScripts.attach(configuration.userContentController, isPrivate: privateStore != nil)
-            // After the private store above: a private page gets OldTwitter's challenge call only when it may run there.
-            profile.extensions.attachOldTwitterSolver(to: configuration, isPrivate: privateStore != nil)
-        }
+        // Reef compatibility: WebKit extension APIs are not available.
         // A page's own scripts may ask Zigzag to make a loopback call, when Settings and the site's switch both say
         // yes. An extension's own page has its bridge instead, and a private tab keeps WebKit's own networking.
         // The script goes only into an allowed page, so every other page keeps WebKit's own networking.

@@ -120,9 +120,7 @@ enum WebKitSetup {
         // The WebKit feature flags changed in Settings › Developer (#173), after Zigzag's own preferences above.
         FeatureFlags.apply(to: configuration.preferences)
         if profile.isHeadless { Headless.prepare(configuration) }
-        if #available(macOS 15.4, *), configuration.webExtensionController == nil {
-            configuration.webExtensionController = profile.extensions.controller
-        }
+        // Reef compatibility: WebKit extension APIs are not available.
         if configuration.userContentController.userScripts.isEmpty {
             for script in PageScripts.all + Reader.scripts { configuration.userContentController.addUserScript(script) }
             // Runs in its own world, invisible to the page.

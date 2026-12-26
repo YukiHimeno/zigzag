@@ -277,6 +277,7 @@ final class ICloudSync {
 
     /// At launch: picks up where it was, when it's on.
     func startIfOn() {
+        return
         watchPreferencesWhileOff()
         guard isOn, session == nil else { return }
         let library = Library.shared

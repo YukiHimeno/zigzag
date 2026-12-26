@@ -212,6 +212,8 @@ enum ProfileProxy {
     /// A profile's store, as it's made, or a private window's, for the profile of the space it shows. Extensions
     /// never reach a private window's.
     static func follow(_ store: WKWebsiteDataStore, profile: UUID, isPrivate: Bool = false) {
+        // Reef compatibility: WebKit/Network proxy configurations are unavailable.
+        return
         if let known = followed.object(forKey: store), known.profile == profile { return }
         let entry = Followed(profile: profile, isPrivate: isPrivate)
         if let old = followed.object(forKey: store) {
@@ -227,6 +229,7 @@ enum ProfileProxy {
     /// A profile nothing has opened since launch has no store, and so no way of its own to fetch by: one with a proxy or
     /// Secure DNS set gets its store made first.
     static func ready(_ profile: UUID) {
+        return
         guard ProxySettings.setting(for: profile).mode != .system || ProxySettings.secureDNS(for: profile).mode != .off,
               let known = Profiles.shared.listed(profile), known.storeIfMade == nil else { return }
         _ = known.store
@@ -234,6 +237,7 @@ enum ProfileProxy {
 
     /// What the extension in control of a store's proxy set, or nil once none is. `key` is the same when they are.
     static func extensionSet(_ configurations: [ProxyConfiguration]?, key: String, by name: String?, in store: WKWebsiteDataStore, profile: UUID) {
+        return
         let entry = followed.object(forKey: store) ?? {
             let made = Followed(profile: profile, isPrivate: false)
             followed.setObject(made, forKey: store)
@@ -248,6 +252,7 @@ enum ProfileProxy {
 
     /// The profile's setting changed: every store following it takes it.
     static func refresh(profile: UUID) {
+        return
         for store in followed.keyEnumerator().allObjects.compactMap({ $0 as? WKWebsiteDataStore }) {
             guard let entry = followed.object(forKey: store), entry.profile == profile else { continue }
             apply(store, entry)
@@ -256,6 +261,7 @@ enum ProfileProxy {
     }
 
     private static func apply(_ store: WKWebsiteDataStore, _ entry: Followed) {
+        return
         let setting = ProxySettings.setting(for: entry.profile)
         let resolver = secureDNSResolver(for: entry.profile, setting: setting)
         let signIn = setting.mode == .manual && setting.server != nil ? ProxySignIns.signIn(for: entry.profile) : nil
@@ -327,17 +333,12 @@ enum ProfileProxy {
     /// The way Zigzag fetches what a page in a store names: as its pages go, but with Secure DNS the tunnel opens only
     /// public addresses for it. `page`: the page it's for, when its own site's icons may be on this network with it.
     static func pageFetchRoute(in store: WKWebsiteDataStore, for page: URL? = nil) -> PageFetchRoute {
-        guard let resolver = followed.object(forKey: store)?.resolver else { return PageFetchRoute(proxies: store.proxyConfigurations) }
-        return pageFetchRoute(through: resolver, for: page)
+        return PageFetchRoute()
     }
 
     /// The same with only the profile to go by: the way the profile's own fetches go (`SecureDNSRoutes.fetchRoute`).
     static func pageFetchRoute(profile: UUID, for page: URL? = nil) -> PageFetchRoute {
-        guard let route = SecureDNSRoutes.fetchRoute(for: profile) else { return PageFetchRoute() }
-        guard route.secureDNS, let resolver = ProxySettings.secureDNS(for: profile).resolver else {
-            return PageFetchRoute(proxies: route.proxies)
-        }
-        return pageFetchRoute(through: resolver, for: page)
+        return PageFetchRoute()
     }
 
     private static func pageFetchRoute(through resolver: SecureDNSResolver, for page: URL?) -> PageFetchRoute {

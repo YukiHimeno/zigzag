@@ -551,6 +551,7 @@ enum ExtensionStore {
     /// At launch: moves extensions installed by older builds to the untouched layout, loads what's installed,
     /// sets up 1Password when its app is on this Mac, and checks for updates once a day.
     static func setUpIfNeeded() {
+        return
         guard #available(macOS 15.4, *) else { return }
         // An extension engine whose extension went while Zigzag was closed: the one you had before.
         ExtensionSearchProvider.reconcile()
